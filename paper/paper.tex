@@ -88,8 +88,8 @@ Figure~\ref{fig:arch} illustrates the data and energy flow of the batteryless ac
 \draw[arrow] (harv) -- (cap);
 \draw[arrow] (cap) -- node[right, font=\scriptsize] {\texttt{v\_cap\_q8}} (pole);
 \draw[arrow] (pole) -- node[right, font=\scriptsize] {\texttt{s\_q16}} (iir);
-\draw[arrow] (iir) -- node[above, font=\scriptsize] {ckpt} (feram);
-\draw[arrow, dashed] (feram) to[bend left=25] node[below, font=\scriptsize] {restore ($w_{\text{q8}}$)} (iir);
+\draw[arrow] (iir) -- node[below, font=\scriptsize] {ckpt} (feram);
+\draw[arrow, dashed] (feram) to[bend left=35] node[above, font=\scriptsize] {restore ($w_{\text{q8}}$)} (iir);
 \end{tikzpicture}
 \caption{Architecture of the batteryless acoustic front-end coupling Q8.8 supercapacitor telemetry to Q16.16 PCEN state and Q8.8 FeRAM checkpointing.}
 \label{fig:arch}
