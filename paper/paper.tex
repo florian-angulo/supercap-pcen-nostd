@@ -39,6 +39,12 @@
 Energy-harvesting acoustic sensor nodes powered by supercapacitors experience continuous voltage fluctuations that threaten both real-time signal processing and non-volatile state persistence. We present \texttt{supercap\_adaptive\_pole}, a constant-time, zero-allocation fixed-point switching primitive for Per-Channel Energy Normalization (PCEN) in \texttt{\#[no\_std]} embedded Rust. By coupling a Q16.16 infinite impulse response (IIR) smoothing pole to a Q8.8 supercapacitor voltage reading through 64-bit unsigned integer interpolation, the routine eliminates floating-point unit (FPU) dependencies, prevents division-by-zero under degenerate threshold configurations, and guarantees overflow-free execution on 16-bit and 32-bit microcontrollers such as Cortex-M0+ and MSP430 FRAM targets. Combined with Q8.8 FeRAM checkpointing (\texttt{2 * F} bytes for \texttt{F} frequency bands), the design enables graceful degradation between full-rate adaptation and low-power survival modes. We provide formal arithmetic safety proofs covering unsigned overflow freedom, division-by-zero absence, monotonicity, and quantization error bounds, and evaluate the system across synthetic solar, piezoelectric, and brownout harvesting profiles.
 \end{abstract}
 
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig_supercap_vulgarisation.png}
+\caption{Intermittent solar harvesting profile with brownout events (A) and automatic FPU-free Q16.16/Q8.8 pole scaling (B), illustrating graceful degradation toward {\min}$ without heap allocation.}
+\label{fig:supercap_vulgarisation}
+\end{figure*}
 \section{Introduction}
 Autonomous acoustic monitoring nodes deployed in remote, agricultural, or industrial environments increasingly rely on ambient energy harvesting (solar, piezoelectric, or RF) paired with supercapacitors rather than primary chemical batteries~\cite{hester2017flicker,lucia2017intermittent}. Unlike lithium or alkaline cells that maintain a relatively flat discharge plateau, an ideal supercapacitor's terminal voltage $V_{\text{cap}}(t)$ varies linearly with its stored charge $Q(t) = C V_{\text{cap}}(t)$, while its stored energy scales quadratically as $E_{\text{cap}}(t) = \frac{1}{2} C V_{\text{cap}}(t)^2$. During active acoustic sensing, feature extraction, or radio transmission bursts, $V_{\text{cap}}$ drops rapidly, creating a tight coupling between instantaneous energy availability and signal processing fidelity.
 
