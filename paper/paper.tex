@@ -283,37 +283,6 @@ Figure~\ref{fig:profiles} plots the supercapacitor voltage $V_{\text{cap}}(t)$ a
 \label{fig:profiles}
 \end{figure}
 
-\begin{figure}[t]
-\centering
-\begin{tikzpicture}
-\begin{axis}[
-    width=\columnwidth,
-    height=4.4cm,
-    xlabel={Time $t$ (s)},
-    ylabel={Adaptive Pole $s(v_{\text{cap}})$},
-    xmin=0, xmax=60,
-    ymin=0.0, ymax=0.09,
-    grid=both,
-    grid style={gray!20},
-    legend style={at={(0.5,1.03)}, anchor=south, legend columns=3, font=\scriptsize},
-    legend style={font=\scriptsize}
-]
-\addplot[thick, teal] coordinates {
-    (0,0.0752) (10,0.0716) (15,0.0434) (25,0.0186) (35,0.0221) (45,0.0540) (60,0.0681)
-};
-\addlegendentry{Profile A (Q16.16)}
-\addplot[thick, orange, dashed] coordinates {
-    (0,0.0504) (4,0.0186) (6,0.0575) (10,0.0151) (12,0.0610) (16,0.0137) (18,0.0561) (22,0.0115) (24,0.0589) (28,0.0165) (30,0.0575)
-    (34,0.0151) (36,0.0540) (40,0.0137) (42,0.0589) (46,0.0165) (48,0.0561) (52,0.0151) (54,0.0575) (60,0.0221)
-};
-\addlegendentry{Profile B (Q16.16)}
-\addplot[dotted, black, thick] coordinates {(0,0.008) (60,0.008)};
-\addlegendentry{$s_{\text{min}} = 0.008$}
-\end{axis}
-\end{tikzpicture}
-\caption{Resulting Q16.16 adaptive smoothing pole $s(v_{\text{cap}})$ across Profiles A and B. During energy scarcity, the pole smoothly contracts toward $s_{\text{min}}$ without discontinuities.}
-\label{fig:poles}
-\end{figure}
 
 \subsection{Target Footprint and Instruction Mix}
 Table~\ref{tab:footprint} compares the static memory footprint and estimated cycle count per frame ($F = 32$ mel bands) on \texttt{thumbv6m-none-eabi} (Cortex-M0+) and \texttt{msp430-none-elf} (MSP430FR) against a standard \texttt{f64} soft-float baseline. Our Q16.16/Q8.8 implementation reduces RAM usage by $2\times$ ($128\text{ B}$ vs $256\text{ B}$) and FeRAM checkpoint size by $4\times$ ($64\text{ B}$ vs $256\text{ B}$), while eliminating all soft-float library routines.
