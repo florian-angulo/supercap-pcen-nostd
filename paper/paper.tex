@@ -60,7 +60,7 @@ Implementing this coupling on ultra-low-power microcontrollers (\texttt{thumbv6m
 \textbf{Contributions.} This paper makes three contributions:
 \begin{enumerate}
     \item We design \texttt{supercap\_adaptive\_pole}, a \texttt{pub const fn} Q16.16/Q8.8 fixed-point pole-switching primitive in \texttt{\#[no\_std]} Rust, paired with a $2F$-byte Q8.8 FeRAM checkpoint/restore mechanism.
-    \item We prove formal arithmetic safety invariants: absence of unsigned overflow in 64-bit intermediate products, division-by-zero freedom, strict monotonicity, and tight quantization error bounds ($< 2^{-16}$ for pole interpolation and $< 2^{-8}$ for FeRAM serialization).
+    \item We prove formal arithmetic safety invariants: absence of unsigned overflow in 64-bit intermediate products, division-by-zero freedom, non-decreasing monotonicity, and tight quantization error bounds ($< 2^{-16}$ for pole interpolation and $< 2^{-8}$ for FeRAM serialization).
     \item We evaluate the primitive on three synthetic energy-harvesting profiles (solar diurnal with cloud transients, piezoelectric vibration bursts, and deep brownout cycles) and ablate the pole span and FeRAM restoration weight $w_{\text{q8}}$.
 \end{enumerate}
 
@@ -199,7 +199,7 @@ Let $s^*(v_{\text{cap}}) \in \mathbb{R}$ be the exact real-valued linear interpo
 \begin{equation}
 0 \le s^*(v_{\text{cap}}) - 2^{-16} s(v_{\text{cap}}) < 2^{-16} \approx 1.526 \times 10^{-5}.
 \end{equation}
-Similarly, FeRAM checkpointing \texttt{checkpoint\_feram} introduces a truncation error bounded by $2^{-8} \approx 3.906 \times 10^{-3}$ for all $M_{\text{q16}}[f] < 2^{32}$.
+Similarly, FeRAM checkpointing \texttt{checkpoint\_feram} introduces a truncation error bounded by $2^{-8} \approx 3.906 \times 10^{-3}$ for all $M_{\text{q16}}[f] < 2^{24}$.
 \end{theorem}
 \begin{proof}
 For any $x \in \mathbb{R}_{\ge 0}$, $0 \le x - \lfloor x \rfloor < 1$. Dividing by $2^{16}$ yields $0 \le s^*(v_{\text{cap}}) - 2^{-16} s(v_{\text{cap}}) < 2^{-16}$. For FeRAM checkpointing, right-shifting a Q16.16 value by 8 bits discards the 8 least-significant fractional bits, whose sum is at most $\sum_{k=9}^{16} 2^{-k} = 2^{-8} - 2^{-16} < 2^{-8}$.

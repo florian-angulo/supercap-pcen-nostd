@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Collectif LICHEN
+// SPDX-FileCopyrightText: 2026 Florian Angulo
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! Noyau PCEN causal strictement `no_std`-compatible (zéro heap, zéro `std`, zéro FPU en boucle chaude).
 //!
