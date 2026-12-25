@@ -542,6 +542,103 @@ mod tests {
         assert_eq!(supercap_adaptive_pole(s_base, s_min, 640, v_high, v_low), s_base);
         assert_eq!(supercap_adaptive_pole(s_base, s_min, v_high, v_high, v_high), s_base);
     }
+
+    #[test]
+    fn test_filter_vcap_q8_lowpass_and_hysteresis() {
+        // Jitter ADC dans la bande morte (±4 LSB Q8.8 ~ ±15.6 mV) : ignoré
+        assert_eq!(filter_vcap_q8(512, 515, 64, 4), 512);
+        assert_eq!(filter_vcap_q8(512, 508, 64, 4), 512);
+
+        // Écart au-delà de l'hystérésis : filtrage passe-bas entier alpha = 64/256 (0.25)
+        let up = filter_vcap_q8(512, 640, 64, 4);
+        assert_eq!(up, 512 + (128 * 64) / 256); // 544
+        let down = filter_vcap_q8(640, 512, 64, 4);
+        assert_eq!(down, 640 - (128 * 64) / 256); // 608
+
+        // Garantie de progression >= 1 LSB hors bande morte même si (diff * alpha) < 256
+        assert_eq!(filter_vcap_q8(512, 517, 16, 4), 513);
+        assert_eq!(filter_vcap_q8(512, 507, 16, 4), 511);
+
+        // alpha = 0 : gel complet ; alpha >= 256 : suivi direct (saturé à 256)
+        assert_eq!(filter_vcap_q8(512, 768, 0, 0), 512);
+        assert_eq!(filter_vcap_q8(512, 768, 256, 0), 768);
+        assert_eq!(filter_vcap_q8(512, 768, 512, 0), 768);
+    }
+
+    #[test]
+    fn test_supercap_adaptive_pole_multiband_nonuniform() {
+        let s_base = [2580u32, 5160, 10320, 16384];
+        let s_min = [262u32, 524, 1048, 2048];
+        let v_low = 512u16;
+        let v_high = 768u16;
+        let mut out = [0u32; 4];
+
+        // Sous v_low : toutes les bandes sur leur s_min respectif
+        supercap_adaptive_pole_multiband(&s_base, &s_min, 400, v_low, v_high, &mut out);
+        assert_eq!(out, s_min);
+
+        // Au-dessus de v_high : toutes les bandes sur leur s_base respectif
+        supercap_adaptive_pole_multiband(&s_base, &s_min, 800, v_low, v_high, &mut out);
+        assert_eq!(out, s_base);
+
+        // À mi-chemin (640) : chaque bande interpolée indépendamment
+        supercap_adaptive_pole_multiband(&s_base, &s_min, 640, v_low, v_high, &mut out);
+        for f in 0..4 {
+            assert_eq!(out[f], (s_min[f] + s_base[f]) / 2);
+        }
+    }
+}
+
+/// Filtre passe-bas entier Q8.8 du 1er ordre avec bande morte d'hystérésis sur `v_cap`.
+///
+/// Supprime le jitter ADC près des seuils `v_low`/`v_high` sans FPU ni débordement :
+/// - si `|raw_q8 - prev_q8| <= hysteresis_q8`, conserve `prev_q8` ;
+/// - sinon applique `prev ± max(1, (|raw - prev| * alpha_q8) >> 8)` avec `alpha_q8` borné à `0..=256`.
+#[inline]
+pub const fn filter_vcap_q8(
+    prev_q8: u16,
+    raw_q8: u16,
+    alpha_q8: u16,
+    hysteresis_q8: u16,
+) -> u16 {
+    let diff = raw_q8.abs_diff(prev_q8);
+    if diff <= hysteresis_q8 {
+        return prev_q8;
+    }
+    let a = if alpha_q8 > 256 { 256 } else { alpha_q8 } as u32;
+    let step = ((diff as u32) * a) >> 8;
+    let step = if step == 0 && a > 0 { 1 } else { step };
+    if raw_q8 > prev_q8 {
+        prev_q8.saturating_add(step as u16)
+    } else {
+        prev_q8.saturating_sub(step as u16)
+    }
+}
+
+/// Commutation énergétique multi-bandes non uniforme (`no_std`, zéro FPU, `O(F)`).
+///
+/// Évalue `supercap_adaptive_pole` indépendamment par bande avec des bornes `(s_base_q16[f], s_min_q16[f])`
+/// adaptées au contenu fréquentiel (ex. basses lentes contre le vent, aiguës rapides pour les transitoires).
+#[inline]
+pub fn supercap_adaptive_pole_multiband<const F: usize>(
+    s_base_q16: &[u32; F],
+    s_min_q16: &[u32; F],
+    v_cap_q8: u16,
+    v_low_q8: u16,
+    v_high_q8: u16,
+    out_s_q16: &mut [u32; F],
+) {
+    let mut f = 0;
+    while f < F {
+        out_s_q16[f] = supercap_adaptive_pole(
+            s_base_q16[f],
+            s_min_q16[f],
+            v_cap_q8,
+            v_low_q8,
+            v_high_q8,
+        );
+        f += 1;
+    }
 }
 
 /// Commutation énergétique sur supercondensateur (`no_std`, zéro FPU, Q16.16 / Q8.8).
